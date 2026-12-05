@@ -208,6 +208,9 @@
                     </template>
                 </Button>
             </div>
+            <Message v-if="ordenHorasDistinto" severity="info" :closable="false">
+                Algunas horas siguen un orden distinto al de los saldos del extracto. Cambiar el orden de la tabla solo cambia la vista.
+            </Message>
             <div class="seccion-movimientos">
                 <div class="barra-tabla">
                     <Button type="button" icon="pi pi-filter-slash" label="Limpiar" outlined @click="handleLimpiarFiltro" />
@@ -215,12 +218,22 @@
                         <InputIcon><i class="pi pi-search" /></InputIcon>
                         <InputText v-model="filtros.global.value" placeholder="Buscar..." class="buscador" />
                     </IconField>
-                    <div class="contador-registros">{{ movimientos.length }} movimiento(s)</div>
+                    <Button type="button" icon="pi pi-sort-alt" :label="ordenarPorFecha ? 'Fecha y hora' : 'Orden del archivo'" outlined :aria-pressed="ordenarPorFecha" @click="ordenarPorFecha = !ordenarPorFecha" />
+                    <Button
+                        v-if="conteoRevision.revisar"
+                        type="button"
+                        severity="warn"
+                        :outlined="!soloPorRevisar"
+                        :aria-pressed="soloPorRevisar"
+                        :label="conteoRevision.revisar + ' por revisar'"
+                        @click="soloPorRevisar = !soloPorRevisar"
+                    />
+                    <div class="contador-registros">{{ conteoRevision.nuevo }} nuevos ? {{ conteoRevision.registrado }} ya registrados</div>
                 </div>
 
                 <DataTable
                     v-model:filters="filtros"
-                    :value="movimientos"
+                    :value="movimientosVista"
                     :globalFilterFields="camposBusqueda"
                     paginator
                     :rows="100"
@@ -233,6 +246,13 @@
                 >
                     <template #empty>No se encontraron movimientos.</template>
                     <Column field="fila_archivo" header="Fila" headerClass="encabezado-columna" style="width: 70px" />
+                    <Column header="Estado" headerClass="encabezado-columna" style="min-width: 145px">
+                        <template #body="{ data }">
+                            <span v-if="estadosMovimientos[data.revision_carga?.estado]" v-tooltip.top="data.revision_carga.mensajes?.join(' ')">
+                                <Tag :value="estadosMovimientos[data.revision_carga.estado].label" :severity="estadosMovimientos[data.revision_carga.estado].severity" />
+                            </span>
+                        </template>
+                    </Column>
 
                     <Column v-for="columna in columnasMovimientos" :key="columna.field" :field="columna.field" :header="columna.header" headerClass="encabezado-columna" :style="columna.style">
                         <template #body="slotProps">

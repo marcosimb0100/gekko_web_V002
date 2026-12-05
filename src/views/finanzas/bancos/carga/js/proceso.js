@@ -62,6 +62,32 @@ const useProceso = () => {
         await handleAnalizar();
     };
     const movimientos = ref([]);
+    const ordenarPorFecha = ref(false);
+    const soloPorRevisar = ref(false);
+    const estadosMovimientos = {
+        nuevo: { label: 'Nuevo', severity: 'success' },
+        registrado: { label: 'Ya registrado', severity: 'info' },
+        revisar: { label: 'Por revisar', severity: 'warn' }
+    };
+    const conteoRevision = computed(() => {
+        const conteo = { nuevo: 0, registrado: 0, revisar: 0 };
+        for (const movimiento of movimientos.value) {
+            const estado = movimiento.revision_carga?.estado;
+            if (Object.hasOwn(conteo, estado)) conteo[estado]++;
+        }
+        return conteo;
+    });
+    const claveFechaHora = (movimiento) => [movimiento.fecha, movimiento.hora].filter(Boolean).join(' ');
+    const ordenHorasDistinto = computed(() => movimientos.value.some((movimiento, indice, filas) => {
+        const anterior = filas[indice - 1];
+        return anterior?.fecha === movimiento.fecha && anterior?.hora && movimiento.hora && anterior.hora > movimiento.hora;
+    }));
+    const movimientosVista = computed(() => {
+        const filas = movimientos.value.filter((fila) => !soloPorRevisar.value || fila.revision_carga?.estado === 'revisar');
+        return filas.sort(ordenarPorFecha.value
+            ? (a, b) => claveFechaHora(a).localeCompare(claveFechaHora(b)) || a.fila_archivo - b.fila_archivo
+            : (a, b) => a.fila_archivo - b.fila_archivo);
+    });
     const validaciones = ref([]);
     const errores = ref([]);
     const soloDiferencias = ref(false);
@@ -163,6 +189,8 @@ const useProceso = () => {
         dialogSaldo.value = false;
         cargaGuardada.value = false;
         movimientos.value = [];
+        ordenarPorFecha.value = false;
+        soloPorRevisar.value = false;
         validaciones.value = [];
         errores.value = [];
         filtros.value = {
@@ -681,6 +709,12 @@ const useProceso = () => {
         guardando,
         resultado,
         movimientos,
+        movimientosVista,
+        ordenarPorFecha,
+        soloPorRevisar,
+        estadosMovimientos,
+        conteoRevision,
+        ordenHorasDistinto,
         validaciones,
         errores,
         // cargas,
