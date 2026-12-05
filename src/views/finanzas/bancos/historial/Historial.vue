@@ -362,9 +362,20 @@
                 <!-- OPCIONES -->
                 <!-- ============================================= -->
 
-                <Column header="Opciones" headerClass="encabezado-columna" style="width: 85px" frozen alignFrozen="right">
+                <Column header="Opciones" headerClass="encabezado-columna" style="min-width: 125px" frozen alignFrozen="right">
                     <template #body="slotProps">
                         <div class="acciones-tabla">
+                            <span v-tooltip.top="slotProps.data.archivo?.disponible ? 'Descargar archivo original' : 'Archivo original no disponible'">
+                                <Button
+                                    type="button"
+                                    icon="pi pi-download"
+                                    outlined
+                                    aria-label="Descargar archivo original"
+                                    :loading="archivoDescargandoId === slotProps.data._id"
+                                    :disabled="!slotProps.data.archivo?.disponible || !!archivoDescargandoId"
+                                    @click="handleDescargarArchivo(slotProps.data)"
+                                />
+                            </span>
                             <Button
                                 type="button"
                                 icon="pi pi-trash"

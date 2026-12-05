@@ -18,6 +18,7 @@ const useProceso = () => {
     // ============================================================
 
     const cargas = ref([]);
+    const archivoDescargandoId = ref(null);
     const puedeRevertir = ref(false);
     const verArchivadas = ref(false);
     const mostrarReversion = ref(false);
@@ -414,6 +415,37 @@ const useProceso = () => {
     // FORMATO FECHA
     // ============================================================
 
+    const handleDescargarArchivo = async (carga) => {
+        if (!carga?.archivo?.disponible || archivoDescargandoId.value) return;
+
+        archivoDescargandoId.value = carga._id;
+        try {
+            const res = await store.dispatch('api/apiGetblobSinCargando', {
+                direccion: `/estados_cuenta/cargas/${carga._id}/archivo`
+            });
+            if (res.estatus === 404) {
+                carga.archivo.disponible = false;
+                handleToast('warn', 'El archivo original no est? disponible.');
+                return;
+            }
+            if (res.estatus !== 200 || !(res.data instanceof Blob)) {
+                handleToast('error', 'No fue posible descargar el archivo.');
+                return;
+            }
+
+            const url = URL.createObjectURL(res.data);
+            const enlace = document.createElement('a');
+            enlace.href = url;
+            enlace.download = carga.archivo.nombre_original || carga.archivo.nombre_guardado || 'estado_cuenta';
+            enlace.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch {
+            handleToast('error', 'No fue posible descargar el archivo.');
+        } finally {
+            archivoDescargandoId.value = null;
+        }
+    };
+
     const handleFormatoFechaHora = (valor) => {
         if (!valor) {
             return '-';
@@ -537,6 +569,8 @@ const useProceso = () => {
 
         // METODOS
 
+        archivoDescargandoId,
+        handleDescargarArchivo,
         handleCargarHistorial,
 
         handleLimpiarFiltros,
