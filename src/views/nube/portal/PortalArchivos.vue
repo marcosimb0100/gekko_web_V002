@@ -3,28 +3,44 @@
         <Toast />
         <header class="archivos-portal-cabecera">
             <div class="archivos-portal-marca"><i class="pi pi-cloud" aria-hidden="true" /><div><strong>Gekko Archivos</strong><span>Tu espacio de documentos</span></div></div>
-            <div class="archivos-portal-usuario"><i class="pi pi-user" aria-hidden="true" /><span>{{ nombre }}</span><Button type="button" label="Cerrar sesión" icon="pi pi-sign-out" text size="small" :loading="cerrando" @click="cerrarSesion" /></div>
+            <div class="archivos-portal-usuario"><i class="pi pi-user" aria-hidden="true" /><span>{{ nombre }}</span><Button type="button" label="Cerrar sesión" icon="pi pi-sign-out" text size="small" :loading="cerrando" @click="handleConfirmarCierreSesion" /></div>
         </header>
-        <main class="archivos-portal-principal"><Kiosco :key="claveUbicacion" portal /></main>
+        <main class="archivos-portal-principal"><Kiosco v-if="ubicacion" :key="claveUbicacion" :ubicacionInicial="ubicacion" portal /></main>
         <footer><i class="pi pi-shield" aria-hidden="true" /> Acceso según los permisos de tu cuenta <span>Gekko Sync</span></footer>
     </div>
 </template>
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import { useToast } from 'primevue/usetoast';
+import { useConfirm } from 'primevue/useconfirm';
 import { desconectarSocket, registrarCierreSesion } from '../../../helpers/socket';
 import { destinoAccesoArchivos } from '../../../helpers/archivosPortal';
+import { apiGet_token } from '../../../helpers/funcionesApi';
 import Kiosco from '../kiosco/Kiosco.vue';
 const route = useRoute(), router = useRouter(), store = useStore(), toast = useToast();
 const nombre = localStorage.getItem('nombre_completo') || 'Mi cuenta';
+const confirm = useConfirm();
 const cerrando = ref(false);
-const claveUbicacion = computed(() => `${route.query.espacio || ''}:${route.query.carpeta || ''}:${route.query.limitar || ''}`);
+const ubicacion = ref(null);
+const claveUbicacion = computed(() => `${route.params.enlace || ''}:${JSON.stringify(ubicacion.value)}`);
+let consultaUbicacion = 0;
+const handleCargarUbicacion = async () => {
+    const consulta = ++consultaUbicacion;
+    ubicacion.value = null;
+    if (!route.params.enlace) { ubicacion.value = { ...route.query }; return; }
+    const respuesta = await apiGet_token(`/sync/accesos-carpetas/${encodeURIComponent(route.params.enlace)}`);
+    if (consulta !== consultaUbicacion) return;
+    if (respuesta.estatus === 200) ubicacion.value = respuesta.datos;
+    else if ([401, 402].includes(respuesta.estatus)) salir('sesion');
+    else toast.add({ severity: 'error', summary: 'Enlace de carpeta', detail: respuesta.mensaje || 'No fue posible abrir el enlace.', life: 6000 });
+};
 const salir = motivo => {
-    const destino = destinoAccesoArchivos(route.query, motivo);
+    const destino = destinoAccesoArchivos({ ...route.query, enlace: route.params.enlace || route.query.enlace }, motivo);
     desconectarSocket(); localStorage.clear(); router.replace(destino);
 };
+watch(() => [route.params.enlace, route.query], handleCargarUbicacion, { immediate: true });
 const quitarCierre = registrarCierreSesion(() => salir('sesion'));
 onBeforeUnmount(quitarCierre);
 const cerrarSesion = async () => {
@@ -36,6 +52,19 @@ const cerrarSesion = async () => {
         salir();
     } catch (e) { toast.add({ severity: 'error', summary: 'Sesión', detail: e.message, life: 5000 }); }
     finally { cerrando.value = false; }
+};
+const handleConfirmarCierreSesion = () => {
+    if (cerrando.value) return;
+    confirm.require({
+        header: 'Cerrar sesión',
+        message: '¿Deseas cerrar tu sesión de Gekko Archivos?',
+        icon: 'pi pi-sign-out',
+        rejectLabel: 'Cancelar',
+        acceptLabel: 'Cerrar sesión',
+        rejectProps: { outlined: true, severity: 'secondary' },
+        acceptProps: { severity: 'danger' },
+        accept: cerrarSesion
+    });
 };
 </script>
 <style scoped>

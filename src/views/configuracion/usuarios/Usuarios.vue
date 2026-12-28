@@ -118,6 +118,7 @@
                                 <div class="usuario-opciones">
                                     <div><Checkbox inputId="activo" binary v-model="frmUsuario.activo" /><label for="activo">Activo</label></div>
                                     <div><Checkbox inputId="correo_acceso" binary v-model="frmUsuario.correo_acceso" /><label for="correo_acceso">Correo de acceso</label></div>
+                                    <div><Checkbox inputId="app_habilitado" binary v-model="frmUsuario.app_habilitado" /><label for="app_habilitado">Permitir acceso a la app</label></div>
                                     <div><Checkbox inputId="chat_habilitado" binary v-model="frmUsuario.chat_habilitado" /><label for="chat_habilitado">Permitir acceso al chat</label></div>
                                 </div>
                             </Fieldset>

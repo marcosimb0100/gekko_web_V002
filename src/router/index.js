@@ -12,6 +12,10 @@ const router = createRouter({
             component: () => import('../views/nube/portal/AccesoArchivos.vue')
         },
         {
+            path: '/archivos/:enlace', name: 'archivos_enlace', meta: { archivos: true }, beforeEnter: permisosArchivos,
+            component: () => import('../views/nube/portal/PortalArchivos.vue')
+        },
+        {
             path: '/archivos', name: 'archivos_portal', meta: { archivos: true }, beforeEnter: permisosArchivos,
             component: () => import('../views/nube/portal/PortalArchivos.vue')
         },
@@ -567,7 +571,7 @@ const router = createRouter({
 });
 
 router.afterEach((to, from, failure) => {
-    if (!failure) registrarPantallaActual(to.name === 'archivos_portal' ? '/nube/kiosco' : to.matched.some((registro) => registro.name === 'app') ? to.path : '');
+    if (!failure) registrarPantallaActual(['archivos_portal', 'archivos_enlace'].includes(to.name) ? '/nube/kiosco' : to.matched.some((registro) => registro.name === 'app') ? to.path : '');
 });
 
 export default router;

@@ -32,10 +32,10 @@ export const apiSyncPublicInfo = (_context, { direccion }) => apiSyncPublicGet(d
 export const apiSyncPublicFile = (_context, { direccion }) => apiSyncPublicDownload(direccion);
 // import { notify } from "@kyvg/vue3-notification";
 import router from '../../router/index';
-import { consultaCarpeta, destinoAccesoArchivos } from '../../helpers/archivosPortal';
+import { consultaCarpeta, destinoAccesoArchivos, destinoPortalArchivos } from '../../helpers/archivosPortal';
 
-const destinoAcceso = () => router.currentRoute.value.meta?.archivos ? destinoAccesoArchivos(router.currentRoute.value.query, 'sesion') : { name: 'acceso' };
-const destinoDenegado = () => router.currentRoute.value.meta?.archivos ? destinoAccesoArchivos(router.currentRoute.value.query, 'sin_acceso') : { name: 'notfound' };
+const destinoAcceso = () => router.currentRoute.value.meta?.archivos ? destinoAccesoArchivos({ ...router.currentRoute.value.query, enlace: router.currentRoute.value.params.enlace || router.currentRoute.value.query.enlace }, 'sesion') : { name: 'acceso' };
+const destinoDenegado = () => router.currentRoute.value.meta?.archivos ? destinoAccesoArchivos({ ...router.currentRoute.value.query, enlace: router.currentRoute.value.params.enlace || router.currentRoute.value.query.enlace }, 'sin_acceso') : { name: 'notfound' };
 
 export const apiPostAcceso = async ({ commit }, { direccion, datosJson, accesoArchivos = false, carpetaDestino = {} }) => {
     commit('visibleCargandoMutation');
@@ -50,7 +50,7 @@ export const apiPostAcceso = async ({ commit }, { direccion, datosJson, accesoAr
         localStorage.setItem('token', token);
         conectarSocket();
 
-        await router.replace(accesoArchivos ? { name: 'archivos_portal', query: consultaCarpeta(carpetaDestino) } : { name: 'bienvenida_principal' });
+        await router.replace(accesoArchivos ? destinoPortalArchivos(carpetaDestino) : { name: 'bienvenida_principal' });
     } else {
         commit('visibleCargandoMutation');
     }
@@ -514,6 +514,7 @@ export const apiPostTokenFile = async ({ commit }, { direccion, datosJson }) => 
 // ==========================================================
 
 export const apiPostTokenSinCargando = async ({ commit }, { direccion, datosJson }) => {
+    const tokenPeticion = localStorage.getItem('token');
     try {
         const { estatus, mensaje, datos } = await apiPost_token_sinCargando(direccion, datosJson);
 
@@ -521,13 +522,13 @@ export const apiPostTokenSinCargando = async ({ commit }, { direccion, datosJson
         // SESION
         // ======================================================
 
-        if (estatus === 401 || estatus === 402) {
+        if ((estatus === 401 || estatus === 402) && tokenPeticion === localStorage.getItem('token')) {
             handleLimpiarSesion();
 
             router.replace(destinoAcceso());
         }
 
-        if (estatus === 403) {
+        if (estatus === 403 && tokenPeticion === localStorage.getItem('token')) {
             router.replace(destinoDenegado());
         }
 

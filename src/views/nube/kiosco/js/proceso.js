@@ -12,6 +12,7 @@ const useProceso = (opciones = {}) => {
     let ubicacionPendiente = !!(destinoInicial.espacio || destinoInicial.carpeta);
     const enlaceCarpetaVisible = ref(false);
     const enlaceCarpeta = ref('');
+    const nombreEnlaceCarpeta = ref(''), guardandoEnlaceCarpeta = ref(false);
     const enlaceSoloCarpeta = ref(true), enlaceDestino = ref({});
     const carpetaLimitada = !!(opciones.portal && consultaCarpeta(destinoInicial).limitar === '1');
     const indiceBase = computed(() => carpetaLimitada ? ruta.value.findIndex(item => item._id === destinoInicial.carpeta) : -1);
@@ -552,20 +553,30 @@ const useProceso = (opciones = {}) => {
         ].filter(accion => accion.visible);
     };
     const handleEnlaceCarpeta = (registro = null) => {
-        if (!espacioId.value || papelera.value || !opciones.resolverEnlace) return;
+        if (!espacioId.value || papelera.value || guardandoEnlaceCarpeta.value || !opciones.resolverEnlace) return;
         const consulta = { espacio: espacioId.value };
         const carpeta = registro?._id || carpetaActual.value;
         if (carpeta) consulta.carpeta = carpeta;
         enlaceDestino.value = consulta;
         enlaceSoloCarpeta.value = !!carpeta;
-        handleActualizarEnlaceCarpeta();
         enlaceCarpetaVisible.value = true;
+        handleActualizarEnlaceCarpeta();
     };
-    const handleActualizarEnlaceCarpeta = () => {
-        const consulta = { ...enlaceDestino.value };
-        if (consulta.carpeta && enlaceSoloCarpeta.value) consulta.limitar = '1';
-        enlaceCarpeta.value = opciones.resolverEnlace(consultaCarpeta(consulta));
+    const handleGuardarEnlaceCarpeta = async (personalizar = true) => {
+        if (guardandoEnlaceCarpeta.value) return;
+        guardandoEnlaceCarpeta.value = true;
+        enlaceCarpeta.value = '';
+        try {
+            const datosJson = { ...enlaceDestino.value, limitar: !!(enlaceDestino.value.carpeta && enlaceSoloCarpeta.value), nombre: personalizar ? nombreEnlaceCarpeta.value.trim() : '' };
+            const respuesta = handleValidarRespuesta(await store.dispatch('api/apiPostTokenSinCargando', { direccion: '/sync/accesos-carpetas', datosJson }));
+            nombreEnlaceCarpeta.value = respuesta.datos.nombre;
+            enlaceCarpeta.value = opciones.resolverEnlace(respuesta.datos.nombre);
+            if (personalizar) toast.add({ severity: 'success', summary: 'Carpeta', detail: 'Nombre del enlace guardado.', life: 3000 });
+        } catch (error) {
+            toast.add({ severity: 'error', summary: 'Carpeta', detail: error.message, life: 5000 });
+        } finally { guardandoEnlaceCarpeta.value = false; }
     };
+    const handleActualizarEnlaceCarpeta = () => handleGuardarEnlaceCarpeta(false);
     const handleCopiarEnlaceCarpeta = async () => {
         try {
             await navigator.clipboard.writeText(enlaceCarpeta.value);
@@ -626,7 +637,7 @@ const useProceso = (opciones = {}) => {
     onBeforeUnmount(() => pantallaVisor?.removeEventListener('change', handlePantallaVisor));
     onMounted(handleActualizar);
     return {
-        enlaceCarpetaVisible, enlaceCarpeta, enlaceSoloCarpeta, enlaceDestino, carpetaLimitada, handleActualizarEnlaceCarpeta, handleEnlaceCarpeta, handleCopiarEnlaceCarpeta,
+        nombreEnlaceCarpeta, guardandoEnlaceCarpeta, handleGuardarEnlaceCarpeta, enlaceCarpetaVisible, enlaceCarpeta, enlaceSoloCarpeta, enlaceDestino, carpetaLimitada, handleActualizarEnlaceCarpeta, handleEnlaceCarpeta, handleCopiarEnlaceCarpeta,
         permisosDescargaVisible, archivoPermisosDescarga, autorizadosDescarga, usuariosDescarga, buscarUsuarioDescarga,
         usuarioDescarga, hayMasUsuariosDescarga, handleBuscarUsuariosDescarga, handleMasUsuariosDescarga, handleAutorizarDescarga,
         vistaPreviaActiva, visorAmpliado, archivoActivo, busqueda, registrosVisibles, vistaArchivos, visorVertical,

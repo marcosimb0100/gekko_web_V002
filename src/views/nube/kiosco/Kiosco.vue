@@ -50,7 +50,7 @@
             <template #empty>{{ busqueda ? 'No hay coincidencias en esta página.' : !espacioId ? 'No hay espacios disponibles para tu usuario.' : papelera ? 'No hay archivos en la papelera.' : 'Esta carpeta está vacía.' }}</template>
                 <Column field="nombre" header="Nombre" headerClass="encabezado-columna">
                     <template #body="{ data }">
-                        <Button v-if="data.tipo === 'carpeta' && !papelera" type="button" :label="data.nombre" icon="pi pi-folder" text :disabled="cargando" @click.stop="handleAbrirCarpeta(data)" />
+                        <Button v-if="data.tipo === 'carpeta' && !papelera" type="button" :label="data.nombre" icon="pi pi-folder" class="sync-nombre-carpeta" text :disabled="cargando" @click.stop="handleAbrirCarpeta(data)" />
                         <button v-else type="button" class="sync-nombre sync-seleccionar" :disabled="cargando" @click.stop="handleSeleccionarArchivo(data)"><font-icon :icon="handleIconoArchivo(data.nombre)" aria-hidden="true" />{{ data.nombre }}</button>
                     </template>
                 </Column>
@@ -248,7 +248,15 @@
         /></template>
     </Dialog>
     <Dialog v-model:visible="enlaceCarpetaVisible" modal header="Enlace de carpeta" class="sync-dialogo">
-        <div class="sync-formulario"><p>Este enlace abre la carpeta después de iniciar sesión. Cada persona conserva los permisos de su cuenta; el enlace no concede acceso.</p><div v-if="enlaceDestino.carpeta" class="sync-controles"><Checkbox v-model="enlaceSoloCarpeta" inputId="sync-enlace-limitado" binary @change="handleActualizarEnlaceCarpeta" /><label for="sync-enlace-limitado">Abrir solo esta carpeta y sus subcarpetas</label></div><small v-if="enlaceDestino.carpeta">Oculta la navegacion al repositorio superior en este enlace. Los permisos de la cuenta se conservan.</small><InputText :modelValue="enlaceCarpeta" readonly aria-label="Enlace de acceso a la carpeta" @focus="$event.target.select()" /><Button type="button" label="Copiar enlace" icon="pi pi-copy" @click="handleCopiarEnlaceCarpeta" /></div>
+        <div class="sync-formulario">
+            <p>El enlace abre esta ubicación después de iniciar sesión y respeta los permisos de cada cuenta.</p>
+            <div v-if="enlaceDestino.carpeta" class="sync-controles"><Checkbox v-model="enlaceSoloCarpeta" inputId="sync-enlace-limitado" binary :disabled="guardandoEnlaceCarpeta" @change="handleActualizarEnlaceCarpeta" /><label for="sync-enlace-limitado">Abrir solo esta carpeta y sus subcarpetas</label></div>
+            <label for="sync-enlace-nombre">Nombre único del enlace</label>
+            <div class="sync-enlace-nombre"><InputText id="sync-enlace-nombre" v-model="nombreEnlaceCarpeta" maxlength="100" :disabled="guardandoEnlaceCarpeta" placeholder="Ej. fondeo-estrategico" @keydown.enter.prevent="handleGuardarEnlaceCarpeta()" /><Button type="button" label="Guardar nombre" icon="pi pi-save" outlined :loading="guardandoEnlaceCarpeta" :disabled="guardandoEnlaceCarpeta || !nombreEnlaceCarpeta.trim()" @click="handleGuardarEnlaceCarpeta()" /></div>
+            <small>Puedes cambiar el nombre. Los enlaces anteriores seguirán funcionando con su destino original.</small>
+            <InputText :modelValue="enlaceCarpeta" readonly aria-label="Enlace de acceso a la carpeta" @focus="$event.target.select()" />
+            <Button type="button" label="Copiar enlace" icon="pi pi-copy" :disabled="guardandoEnlaceCarpeta || !enlaceCarpeta" @click="handleCopiarEnlaceCarpeta" />
+        </div>
     </Dialog>
     <Dialog v-model:visible="permisosDescargaVisible" modal header="Permisos de descarga" :closable="!cargando" class="sync-dialogo">
         <div class="sync-formulario">
@@ -281,10 +289,10 @@ import { useRoute, useRouter } from 'vue-router';
 export default {
     name: 'Kiosco',
     components: { Encabezado, VistaPreviaSync },
-    props: { portal: Boolean },
+    props: { portal: Boolean, ubicacionInicial: Object },
     setup(props) {
         const route = useRoute(), router = useRouter();
-        return { ...proceso({ portal: props.portal, ubicacionInicial: route.query, resolverEnlace: query => new URL(router.resolve({ name: 'archivos_portal', query }).href, window.location.origin).href }) };
+        return { ...proceso({ portal: props.portal, ubicacionInicial: props.ubicacionInicial || route.query, resolverEnlace: enlace => new URL(router.resolve({ name: 'archivos_enlace', params: { enlace } }).href, window.location.origin).href }) };
     }
 };
 </script>

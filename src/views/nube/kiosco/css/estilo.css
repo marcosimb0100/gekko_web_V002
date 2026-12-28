@@ -132,3 +132,16 @@
 @media (max-width: 480px) { .sync-cola-archivo { grid-template-columns: 36px minmax(0, 1fr) auto; gap: .5rem; } .sync-cola-archivo :deep(.p-tag) { grid-column: 2; grid-row: 2; justify-self: start; } .sync-cola-archivo :deep(.p-button) { grid-column: 3; grid-row: 1; } .sync-cola-icono { width: 36px; } }
 :global(.sync-dialogo-visor) { width: min(1100px, 96vw); }
 .sync-visor-ampliado { height: 72vh; min-height: 20rem; }
+
+.sync-enlace-nombre { display: flex; align-items: center; gap: .75rem; }
+.sync-enlace-nombre .p-inputtext { flex: 1; min-width: 0; }
+.sync-enlace-nombre .p-button { flex-shrink: 0; }
+@media (max-width: 600px) { .sync-enlace-nombre { flex-direction: column; align-items: stretch; } }
+
+.sync-tabla :deep(.p-datatable-thead > tr > th),
+.sync-tabla :deep(.p-datatable-tbody > tr > td) { text-align: left; }
+.sync-tabla .sync-nombre-carpeta,
+.sync-tabla .sync-seleccionar { font-size: calc(1rem - 1pt); text-align: left; }
+.sync-tabla .sync-nombre-carpeta { justify-content: flex-start; align-items: flex-start; }
+.sync-tabla .sync-nombre-carpeta :deep(.p-button-label) { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.sync-tabla .sync-nombre-carpeta :deep(.p-button-icon) { flex-shrink: 0; margin-top: .15rem; }

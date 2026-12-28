@@ -11,6 +11,7 @@ const frmUsuarioInit = () => ({
     correo_electronico: '',
     correo_acceso: false,
     limite_sesiones: 0,
+    app_habilitado: false,
     chat_habilitado: false,
     activo: false,
     cambiar_clave: false,
@@ -229,6 +230,7 @@ const useProceso = () => {
                     correo_electronico: usuario?.correo_electronico ?? '',
                     correo_acceso: usuario?.correo_acceso ?? false,
                     limite_sesiones: usuario?.limite_sesiones ?? 0,
+                    app_habilitado: usuario?.app_habilitado === true,
                     chat_habilitado: usuario?.chat_habilitado === true,
                     activo: usuario?.activo ?? false,
 

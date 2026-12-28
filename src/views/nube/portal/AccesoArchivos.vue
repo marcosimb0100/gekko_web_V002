@@ -14,7 +14,7 @@
                 <template v-else><label for="archivos-clave">Contraseña</label><Password ref="claveInput" v-model="clave" inputId="archivos-clave" autocomplete="current-password" :feedback="false" toggleMask :inputProps="{ required: true }" :disabled="entrando" fluid /><Button type="button" label="Usar otra cuenta" text size="small" :disabled="entrando" @click="paso = 1; clave = ''; mensaje = ''" /></template>
                 <Button type="submit" :label="paso === 1 ? 'Continuar' : 'Entrar a mis archivos'" icon="pi pi-arrow-right" iconPos="right" :loading="entrando" :disabled="entrando || !correo.trim() || (paso === 2 && !clave)" class="archivos-entrar" />
             </form>
-            <router-link v-if="sesionExistente && !route.query.motivo" :to="{ name: 'archivos_portal', query: consultaCarpeta(route.query) }" class="archivos-continuar">Continuar con mi sesión actual</router-link>
+            <router-link v-if="sesionExistente && !route.query.motivo" :to="destinoPortalArchivos(route.query)" class="archivos-continuar">Continuar con mi sesión actual</router-link>
             <div class="archivos-privacidad"><i class="pi pi-lock" aria-hidden="true" /><span>Solo verás los archivos a los que tienes acceso.</span></div>
         </section>
         <footer>Gekko Sync · Espacio privado de documentos</footer>
@@ -24,7 +24,7 @@
 import { nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
-import { consultaCarpeta } from '../../../helpers/archivosPortal';
+import { consultaCarpeta, destinoPortalArchivos } from '../../../helpers/archivosPortal';
 const route = useRoute(), store = useStore();
 const paso = ref(1), correo = ref(''), clave = ref(''), entrando = ref(false), claveInput = ref(null);
 const sesionExistente = !!localStorage.getItem('token');
