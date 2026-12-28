@@ -18,34 +18,46 @@ export default function usoFolios() {
     const valoresOriginales = ref(null);
     const historial = ref([]);
     const cargando = ref(false);
-    const guardando = ref(false);
+    const guardando = ref('');
     const error = ref('');
     const direccion = computed(() => '/companias/folios/' + empresa.value?._id);
     const campos = computed(() => Object.fromEntries(tipos.flatMap(({ clave }) => [
         [clave + '_serie', (folios[clave + '_serie'] || '').trim().toLowerCase()],
         [clave + '_folio', folios[clave + '_folio']]
     ])));
-    const puedeGuardar = computed(() => valoresOriginales.value && tipos.every(({ clave }) => {
+    const par = (origen, clave) => ({
+        [clave + '_serie']: origen[clave + '_serie'] ?? null,
+        [clave + '_folio']: origen[clave + '_folio'] ?? null
+    });
+    const modificado = (clave) => {
+        const original = valoresOriginales.value;
+        return original && (campos.value[clave + '_serie'] !== String(original[clave + '_serie'] ?? '').trim().toLowerCase()
+            || campos.value[clave + '_folio'] !== Number(original[clave + '_folio'] ?? 0));
+    };
+    const puedeGuardar = (clave) => {
         const folio = campos.value[clave + '_folio'];
-        return Number.isSafeInteger(folio) && folio >= 0;
-    }) && Object.entries(campos.value).some(([campo, valor]) => {
-        const anterior = valoresOriginales.value[campo];
-        return valor !== (campo.endsWith('_folio') ? Number(anterior ?? 0) : String(anterior ?? '').trim().toLowerCase());
-    }));
+        return Number.isSafeInteger(folio) && folio >= 0 && modificado(clave);
+    };
     let consulta = 0;
 
-    const cargar = async () => {
+    const cargar = async (guardado = null) => {
         const actual = ++consulta;
         cargando.value = true;
         try {
             const res = await store.dispatch('api/apiGetToken', { direccion: direccion.value });
             if (actual !== consulta || !visible.value) return;
             if (res.estatus !== 200 || !res.datos?.folios) throw new Error(res.mensaje || 'No se pudo consultar la configuración.');
-            valoresOriginales.value = res.datos.folios;
+            const originales = { ...res.datos.folios };
             for (const { clave } of tipos) {
+                if (guardado && clave !== guardado && modificado(clave)) {
+                    // Mantener el borrador y su version original para detectar conflictos.
+                    Object.assign(originales, par(valoresOriginales.value, clave));
+                    continue;
+                }
                 folios[clave + '_serie'] = String(res.datos.folios[clave + '_serie'] ?? '').toUpperCase();
                 folios[clave + '_folio'] = Number(res.datos.folios[clave + '_folio'] ?? 0);
             }
+            valoresOriginales.value = originales;
             historial.value = (res.datos.historial ?? []).flatMap(({ cambios, fecha, usuario }) =>
                 cambios.map(({ tipo, antes, despues }) => ({
                     fecha, usuario, antes, despues,
@@ -68,23 +80,27 @@ export default function usoFolios() {
         visible.value = true;
         await cargar();
     };
-    const guardar = async () => {
-        if (guardando.value || cargando.value || !puedeGuardar.value) return;
-        guardando.value = true;
+    const guardar = async (clave) => {
+        if (guardando.value || cargando.value || !puedeGuardar(clave)) return;
+        guardando.value = clave;
         error.value = '';
         try {
             const res = await store.dispatch('api/apiPutToken', {
                 direccion: direccion.value,
-                datosJson: { ...campos.value, folios_esperados: valoresOriginales.value }
+                datosJson: {
+                    tipo_folio: clave,
+                    ...par(campos.value, clave),
+                    folios_esperados: par(valoresOriginales.value, clave)
+                }
             });
             if (res.estatus !== 200) throw new Error(res.mensaje || 'No fue posible guardar los folios.');
-            toast.add({ severity: res.datos?.folios_conservados?.length ? 'warn' : 'success', summary: 'Series / Folios', detail: res.mensaje, life: 4000 });
-            valoresOriginales.value = null;
-            await cargar();
+            toast.add({ severity: res.datos?.folios_conservados?.length ? 'warn' : 'success', summary: tipos.find(tipo => tipo.clave === clave).nombre, detail: 'Serie y folio guardados.', life: 4000 });
+            Object.assign(valoresOriginales.value, par(campos.value, clave));
+            await cargar(clave);
         } catch (ex) {
             error.value = ex.message;
         } finally {
-            guardando.value = false;
+            guardando.value = '';
         }
     };
     const mostrarFecha = (fecha) => new Intl.DateTimeFormat('es-MX', {

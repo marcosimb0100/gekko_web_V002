@@ -5,8 +5,7 @@
 
     <template v-if="visible">
         <Encabezado titulo="Empresas Folios" :subtitulo="empresa?.razon_social_nombre_completo" icono="pi pi-building">
-            <Button type="button" label="Volver" icon="pi pi-arrow-left" severity="secondary" outlined :disabled="guardando" @click="visible = false" />
-            <Button v-if="pestana === 'folios'" type="button" label="Guardar series y folios" icon="pi pi-save" :loading="guardando" :disabled="cargando || !puedeGuardar" @click="guardar" />
+            <Button type="button" label="Volver" icon="pi pi-arrow-left" severity="secondary" outlined :disabled="!!guardando" @click="visible = false" />
         </Encabezado>
 
         <div class="card folios-panel">
@@ -23,12 +22,19 @@
                                 <div class="folios-campos">
                                     <div>
                                         <label :for="tipo.clave + '_serie'">Serie</label>
-                                        <InputText :id="tipo.clave + '_serie'" v-model="folios[tipo.clave + '_serie']" :disabled="cargando || guardando || !valoresOriginales" class="w-full uppercase" />
+                                        <InputText :id="tipo.clave + '_serie'" v-model="folios[tipo.clave + '_serie']" :disabled="cargando || !!guardando || !valoresOriginales" class="w-full uppercase" />
                                     </div>
                                     <div>
                                         <label :for="tipo.clave + '_folio'">Folio</label>
-                                        <InputNumber :inputId="tipo.clave + '_folio'" v-model="folios[tipo.clave + '_folio']" :min="0" :maxFractionDigits="0" :useGrouping="false" :disabled="cargando || guardando || !valoresOriginales" class="w-full" />
+                                        <InputNumber :inputId="tipo.clave + '_folio'" v-model="folios[tipo.clave + '_folio']" :min="0" :maxFractionDigits="0" :useGrouping="false" :disabled="cargando || !!guardando || !valoresOriginales" class="w-full" />
                                     </div>
+                                </div>
+                                <div class="flex justify-end mt-3">
+                                    <Button type="button" label="Guardar" icon="pi pi-save" size="small"
+                                        :aria-label="'Guardar ' + tipo.nombre"
+                                        :loading="guardando === tipo.clave"
+                                        :disabled="cargando || !!guardando || !puedeGuardar(tipo.clave)"
+                                        @click="guardar(tipo.clave)" />
                                 </div>
                             </Fieldset>
                         </div>
