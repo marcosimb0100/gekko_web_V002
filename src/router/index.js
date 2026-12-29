@@ -396,6 +396,13 @@ const router = createRouter({
                 },
 
                 {
+                    path: '/finanzas/efectivo/recibos',
+                    name: 'finanzas_efectivo_recibos',
+                    beforeEnter: permisoRutas,
+                    component: () => import('../views/finanzas/efectivo/recibos/Recibos.vue')
+                },
+
+                {
                     path: '/finanzas/reportes/configuracion',
                     name: 'finanzas_reportes_configuracion',
                     beforeEnter: permisoRutas,
@@ -412,6 +419,12 @@ const router = createRouter({
                     name: 'finanzas_pagos_programados',
                     beforeEnter: permisoRutas,
                     component: () => import('../views/finanzas/pagos_programados/PagosProgramados.vue')
+                },
+                {
+                    path: '/finanzas/pagos',
+                    name: 'finanzas_pagos',
+                    beforeEnter: permisoRutas,
+                    component: () => import('../views/finanzas/pagos/Pagos.vue')
                 },
 
                 {

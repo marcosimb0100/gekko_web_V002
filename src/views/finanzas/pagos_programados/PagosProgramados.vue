@@ -15,9 +15,22 @@
             <Column field="medio" header="Medio de pago" />
             <Column header="Recordatorio"><template #body="{ data }"><span>{{ data.aviso }} días antes</span></template></Column>
             <Column header="Estado"><template #body="{ data }"><Tag :value="handleEstadoPago(data)" :severity="data.estado_pago === 'parcial' || data.estado_pago === 'revisar' ? 'warn' : data.estado_pago === 'pagado' ? 'success' : 'secondary'" /></template></Column>
-            <Column header="Opciones"><template #body="{ data }"><div class="pagos-acciones"><Button :label="data.estado_pago === 'parcial' ? 'Registrar abono' : 'Registrar pago'" icon="pi pi-wallet" outlined size="small" :disabled="!data.activo || !data.proxima_fecha || cargandoRegistro || guardandoRegistro" @click="handleRegistrarPago(data)" /><Button icon="pi pi-history" text rounded title="Historial de pagos" aria-label="Ver pagos registrados" @click="handleHistorialPago(data)" /><Button icon="pi pi-pencil" text rounded aria-label="Editar programación" @click="handleEditar(data)" /></div></template></Column>
+            <Column header="Opciones"><template #body="{ data }"><div class="pagos-acciones"><Button :label="data.estado_pago === 'parcial' ? 'Registrar abono' : 'Registrar pago'" icon="pi pi-wallet" outlined size="small" :disabled="!data.activo || !data.proxima_fecha || cargandoRegistro || guardandoRegistro" @click="handleRegistrarPago(data)" /><Button icon="pi pi-history" text rounded title="Historial de pagos" aria-label="Ver pagos registrados" @click="handleHistorialPago(data)" /><Button icon="pi pi-pencil" text rounded aria-label="Editar programación" @click="handleEditar(data)" /><Button v-if="data.puede_eliminar" icon="pi pi-trash" text rounded severity="danger" title="Eliminar programación" aria-label="Eliminar programación" :disabled="eliminando || cargando || guardandoRegistro" @click="handleEliminar(data)" /></div></template></Column>
         </DataTable>
     </div>
+    <Dialog :visible="!!pendienteEliminar" modal header="Eliminar programación" :style="{ width: '30rem', maxWidth: '95vw' }"
+        :closable="!eliminando" :closeOnEscape="!eliminando" @update:visible="!$event && !eliminando && (pendienteEliminar = null)">
+        <div v-if="pendienteEliminar" style="overflow-wrap: anywhere">
+            <p>¿Quieres eliminar la programación <strong>{{ pendienteEliminar.concepto }}</strong>?</p>
+            <div>Proveedor: {{ pendienteEliminar.proveedor_nombre }}</div>
+            <div>Empresa: {{ pendienteEliminar.empresa_nombre }}</div>
+            <p>Esta acción no se puede deshacer.</p>
+        </div>
+        <template #footer>
+            <Button label="Cancelar" outlined autofocus :disabled="eliminando" @click="pendienteEliminar = null" />
+            <Button label="Eliminar" icon="pi pi-trash" severity="danger" :loading="eliminando" :disabled="eliminando || cargando" @click="confirmarEliminar" />
+        </template>
+    </Dialog>
     <Dialog v-model:visible="mostrarRegistro" modal header="Registrar pago" :style="{ width: '82rem', maxWidth: '96vw' }" :breakpoints="{ '1000px': '96vw' }" class="pagos-registro-dialog" :closable="!guardandoRegistro && !cargandoRegistro" :closeOnEscape="!guardandoRegistro && !cargandoRegistro">
         <Message v-if="errorRegistro" severity="error" :closable="false">{{ errorRegistro }}</Message>
         <ProgressBar v-if="cargandoRegistro" mode="indeterminate" style="height: .3rem" />

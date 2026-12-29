@@ -1,0 +1,6 @@
+.recibos-grid { display:grid; grid-template-columns:minmax(18rem,25rem) minmax(0,1fr); gap:1rem; align-items:start; margin-top:1rem }
+.opciones-recibo { display:flex; flex-direction:column; gap:.9rem; min-width:0 }
+.archivo-elegido { display:flex; align-items:center; justify-content:space-between; gap:.5rem; overflow-wrap:anywhere }
+.marcas { display:flex; flex-wrap:wrap; gap:.5rem }
+.marcas code { padding:.35rem; background:#ebf7fc; color:#095874; border-radius:.3rem }
+@media(max-width:900px){.recibos-grid {grid-template-columns:minmax(0,1fr)}}

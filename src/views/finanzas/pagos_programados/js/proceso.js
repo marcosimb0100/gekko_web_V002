@@ -43,6 +43,25 @@ export default () => {
         } catch { error.value = 'No fue posible conectar con el servidor.'; }
         finally { cargando.value = false; }
     };
+    const eliminando = ref(false);
+    const pendienteEliminar = ref(null);
+    const handleEliminar = (item) => {
+        if (item.puede_eliminar && !eliminando.value && !cargando.value) pendienteEliminar.value = item;
+    };
+    const confirmarEliminar = async () => {
+        const item = pendienteEliminar.value;
+        if (!item?.puede_eliminar || eliminando.value || cargando.value) return;
+        eliminando.value = true;
+        try {
+            const res = await store.dispatch('api/apiDeleteToken', {
+                direccion: '/pagos_programados/', datosJson: { id: item.id, revision: item.revision }
+            });
+            toast.add({ severity: res.estatus === 200 ? 'success' : 'error', summary: 'Pagos programados', detail: res.mensaje || 'No se pudo eliminar la programación.', life: 5000 });
+            await handleCargar();
+        } catch {
+            error.value = 'No se pudo confirmar la eliminación. Actualiza la lista.';
+        } finally { eliminando.value = false; pendienteEliminar.value = null; }
+    };
     const handleNuevo = () => { Object.assign(formulario, inicial()); errorFormulario.value = ''; mostrar.value = true; };
     const handleEditar = (item) => { Object.assign(formulario, inicial(), item, { inicio: new Date(item.inicio + 'T12:00:00'), fecha_acordada: item.fecha_acordada ? new Date(item.fecha_acordada + 'T12:00:00') : null, importe: Number(item.importe || 0) }); errorFormulario.value = ''; mostrar.value = true; };
     const handleLimpiar = () => { busqueda.value = ''; periodicidad.value = null; vistaPagos.value = 'pendientes'; };
@@ -65,5 +84,5 @@ export default () => {
     };
     const registro = useRegistro({ handleCargar });
     onMounted(handleCargar);
-    return { ...registro, vistaPagos, vistasPagos, handleEstadoPago, mostrar, cargando, guardando, error, errorFormulario, busqueda, periodicidad, formulario, proveedores, empresas, periodicidades, medios, plazos, filas, resumen, handleCargar, handleNuevo, handleEditar, handleLimpiar, handleConcepto, handleGuardar, handleMoneda, handleFecha, handleRegla };
+    return { ...registro, eliminando, pendienteEliminar, handleEliminar, confirmarEliminar, vistaPagos, vistasPagos, handleEstadoPago, mostrar, cargando, guardando, error, errorFormulario, busqueda, periodicidad, formulario, proveedores, empresas, periodicidades, medios, plazos, filas, resumen, handleCargar, handleNuevo, handleEditar, handleLimpiar, handleConcepto, handleGuardar, handleMoneda, handleFecha, handleRegla };
 };

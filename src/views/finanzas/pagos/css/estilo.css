@@ -1,0 +1,117 @@
+﻿.resumen,
+.campos,
+.filtros {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.resumen {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 1rem;
+}
+.resumen .card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0;
+    padding: 1.2rem;
+}
+.resumen i {
+    color: var(--primary-color, #0891b2);
+    font-size: 1.5rem;
+}
+.resumen strong,
+.saldo {
+    display: block;
+    font-size: 1.25rem;
+    margin-top: 0.4rem;
+}
+.resumen .card:last-child i {
+    color: #dc4545;
+}
+.filtros {
+    grid-template-columns: 2fr 1.3fr 2fr auto;
+    margin-bottom: 1.25rem;
+}
+.campos label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+}
+.campos :deep(input) {
+    min-width: 0;
+    width: 100%;
+}
+.campos .avisos,
+.acciones {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+}
+.acciones {
+    justify-content: flex-end;
+}
+.ancho {
+    grid-column: 1/-1;
+}
+small {
+    display: block;
+    opacity: 0.8;
+    margin-top: 0.25rem;
+}
+@media (max-width: 980px) {
+    .resumen,
+    .filtros {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 600px) {
+    .campos,
+    .resumen,
+    .filtros {
+        grid-template-columns: 1fr;
+    }
+}
+
+.campos .obligatorio {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+.adjuntar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0.4rem 0;
+}
+.adjuntar span {
+    overflow-wrap: anywhere;
+}
+.visor-deuda {
+    display: grid;
+    place-items: center;
+    background: var(--surface-ground, #f6f8fa);
+}
+.visor-deuda iframe {
+    width: 100%;
+    height: 70vh;
+    border: 0;
+}
+.visor-deuda img {
+    max-width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+}
+
+.salidas {
+    min-width: 0;
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+.salidas :deep(td) {
+    overflow-wrap: anywhere;
+}
