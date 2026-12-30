@@ -1,5 +1,6 @@
 <template>
     <Encabezado :titulo="modoNotas ? 'Notas' : 'Mesa de Control'" :subtitulo="modoNotas ? 'Selecciona una factura timbrada para abrir la captura' : 'Administración de solicitudes'" icono="pi pi-gauge">
+        <LiberarFolio v-if="!modoNotas" @liberado="handleProgramarMesa" />
         <Button label="Procesar CFDI timbrados" icon="pi pi-cloud-upload" outlined @click="handleAbrirPostproceso" />
     </Encabezado>
     <Dialog v-model:visible="mostrarPostproceso" modal header="Procesar CFDI timbrados" :style="{ width: '42rem', maxWidth: '95vw' }" class="mesa-postproceso-dialog">
@@ -1203,6 +1204,7 @@
 </template>
 
 <script>
+import LiberarFolio from './LiberarFolio.vue';
 import Encabezado from '../../../components/encabezado/Encabezado.vue';
 
 import { ref } from 'vue';
@@ -1215,6 +1217,7 @@ export default {
     props: { modoNotas: Boolean },
 
     components: {
+        LiberarFolio,
         Encabezado,
         Notas
     },

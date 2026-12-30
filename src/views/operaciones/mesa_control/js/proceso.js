@@ -1775,6 +1775,7 @@ const useProceso = (modoNotas = false) => {
 
     return {
         ...postproceso,
+        handleProgramarMesa,
         fechaActual,
 
         fechaInicial,

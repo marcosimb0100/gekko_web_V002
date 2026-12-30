@@ -1,0 +1,6 @@
+﻿.liberar, .liberar article { display: grid; gap: .8rem; }
+.liberar article { padding: 1rem; border: 1px solid var(--p-content-border-color, #dce5ef); border-radius: .75rem; }
+.liberar .fila, .liberar .confirmacion { display: flex; align-items: center; gap: .7rem; }
+.liberar .fila { justify-content: space-between; flex-wrap: wrap; }
+.liberar b { color: #dc2626; }
+.liberar small { overflow-wrap: anywhere; }
