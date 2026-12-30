@@ -81,19 +81,20 @@ export default function usoPagos() {
         }
         archivo.value = file;
     }
-    async function verDocumento(deuda = null) {
+    async function verDocumento(deuda = null, reciboId = null) {
         if (leyendo.value) return;
         leyendo.value = true;
         try {
             let blob = archivo.value;
             if (deuda) {
-                const res = await store.dispatch('api/apiGetblobSinCargando', { direccion: base + deuda.id + '/documento' });
+                const direccion = reciboId ? rutaRecibo(deuda, reciboId) + '/pdf' : base + deuda.id + '/documento';
+                const res = await store.dispatch('api/apiGetblobSinCargando', { direccion });
                 if (res.estatus !== 200 || !(res.data instanceof Blob)) throw new Error('No se pudo abrir el documento.');
                 blob = res.data;
             }
             if (!vigente || !blob) return;
             limpiarVista();
-            tituloArchivo.value = deuda ? deuda.adjunto.nombre : blob.name;
+            tituloArchivo.value = reciboId ? 'Recibo-' + reciboId + '.pdf' : deuda ? deuda.adjunto.nombre : blob.name;
             esPdf.value = /\.pdf$/i.test(tituloArchivo.value);
             urlArchivo.value = URL.createObjectURL(esPdf.value ? blob.slice(0, blob.size, 'application/pdf') : blob);
             visor.value = true;
@@ -189,7 +190,17 @@ export default function usoPagos() {
         aviso.value = '';
         Object.assign(form.value, { movimiento_id: m.id, fecha: m.fecha, importe: Number(m.importe), referencia: String(m.referencia || '').slice(0, 150) });
     }
+    const deudaEdicion = ref(null);
+    function editarDeuda(deuda) {
+        if (!deuda.puede_editar || guardando.value) return;
+        abrir();
+        deudaEdicion.value = deuda;
+        const { empresa, acreedor, concepto, fecha, vencimiento, importe, recordar, aviso, frecuencia, notas, version } = deuda;
+        form.value = { empresa, acreedor, concepto, fecha, vencimiento: vencimiento || '', importe: importe / 100,
+            recordar, aviso, frecuencia, notas, version: version || 0, quitar_adjunto: false };
+    }
     function abrir(deuda = null) {
+        deudaEdicion.value = null;
         archivo.value = null;
         actual.value = deuda;
         aviso.value = '';
@@ -218,7 +229,19 @@ export default function usoPagos() {
         errorDetalle.value = '';
         consultando.value = true;
         try {
-            const res = await get(rutaRecibo(actual.value, pago.recibo.id) + '/vista');
+            const id = pago.recibo.id;
+            if (pago.recibo.estado !== 'Firmado') {
+                const actualizados = await get(base + encodeURIComponent(actual.value.id) + '/abonos');
+                movimientos.value = actualizados.abonos;
+                actual.value = { ...actual.value, saldo: actualizados.saldo };
+                pago = movimientos.value.find(p => p.recibo?.id === id);
+                if (!pago) throw new Error('El abono ha cambiado. Revisa el historial.');
+            }
+            if (pago.recibo.estado === 'Firmado') {
+                await verDocumento(actual.value, id);
+                return;
+            }
+            const res = await get(rutaRecibo(actual.value, id) + '/vista');
             vistaRecibo.value = res.vista;
         } catch (e) { errorDetalle.value = e.message; }
         finally { consultando.value = false; }
@@ -243,7 +266,8 @@ export default function usoPagos() {
     }
     const errorCorreos = computed(() => {
         const texto = form.value.correos?.trim();
-        if (!actual.value || !texto) return '';
+        if (!actual.value) return '';
+        if (!texto) return 'Ingresa al menos un correo válido.';
         const local = /^[a-zA-Z0-9!#$%&'*+\/=?^_{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+\/=?^_{|}~-]+)*$/;
         const dominio = /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
         const indice = texto.split(',').findIndex(parte => {
@@ -257,6 +281,7 @@ export default function usoPagos() {
         if (guardando.value || faltaOrigen.value || errorCorreos.value) return;
         const d = actual.value;
         const f = form.value;
+        const destino = deudaEdicion.value ? base + encodeURIComponent(deudaEdicion.value.id) + '/editar' : base;
         if (!f.importe || f.importe <= 0 || (d && Math.round(f.importe * 100) > saldoDisponible.value)) {
             aviso.value = 'Revisa el importe y el saldo disponible.';
             return;
@@ -274,9 +299,9 @@ export default function usoPagos() {
                 const formData = new FormData();
                 formData.append('datos', JSON.stringify(f));
                 formData.append('documento', archivo.value);
-                res = await store.dispatch('api/apiPostTokenFormData', { direccion: base, formData });
+                res = await store.dispatch('api/apiPostTokenFormData', { direccion: destino, formData });
             } else {
-                res = await store.dispatch('api/apiPostToken', { direccion: d ? base + d.id + '/abonos' : base, datosJson: { ...f } });
+                res = await store.dispatch('api/apiPostToken', { direccion: d ? base + d.id + '/abonos' : destino, datosJson: { ...f } });
             }
             if (res.estatus !== 200) throw new Error(res.mensaje || 'No se confirmó el registro. Consulta el historial.');
             dialogo.value = false;
@@ -389,7 +414,7 @@ export default function usoPagos() {
         tarjetas,
         dinero,
         fecha,
-        abrir,
+        abrir, editarDeuda, deudaEdicion,
         guardar,
         historial,
         asignarRecibo,

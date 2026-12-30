@@ -576,6 +576,7 @@ const useProceso = () => {
                     total: r.total
                 };
                 const payload = {
+                    origen_solicitud: '/mdcapital/prestamos_activos',
                     client_id: r.client_id,
                     company_id: EMPRESA_MD,
                     bank_id: cuentaMesa.value,

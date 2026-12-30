@@ -824,7 +824,7 @@ const useProceso = () => {
 
             if (res.estatus !== 200) {
                 toast.add({
-                    severity: res.estatus === 401 ? 'warn' : 'error',
+                    severity: res.estatus === 410 ? 'warn' : 'error',
 
                     summary: 'Consulta CFDI',
 
@@ -833,7 +833,7 @@ const useProceso = () => {
                     life: 5000
                 });
 
-                if (res.estatus === 401) {
+                if (res.estatus === 410) {
                     sesionSat.value = null;
                 }
 
@@ -900,6 +900,7 @@ const useProceso = () => {
                 direccion: '/sat_portal/actualizar_cfdi_base/' + sesionSat.value.sesion_id,
                 datosJson: { company_id: companyId.value, tipo_consulta: tipoConsulta.value, registros }
             });
+            if (res.estatus === 410) sesionSat.value = null;
             if (res.estatus !== 202 || !res.datos?.trabajo_id) {
                 throw new Error(res.mensaje || 'No fue posible iniciar la actualizacion.');
             }
@@ -1109,6 +1110,7 @@ const useProceso = () => {
                 }
             });
 
+            if (res?.estatus === 410) sesionSat.value = null;
             if (!res || res.estatus !== 200) {
                 toast.add({
                     severity: 'error',

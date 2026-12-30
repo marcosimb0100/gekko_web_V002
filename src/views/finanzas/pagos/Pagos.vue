@@ -49,7 +49,7 @@ const {
     tarjetas,
     dinero,
     fecha,
-    abrir,
+    abrir, editarDeuda, deudaEdicion,
     guardar,
     historial,
     asignarRecibo,
@@ -112,6 +112,7 @@ const {
             <Column header="Acciones"
                 ><template #body="{ data }"
                     ><div class="acciones">
+                        <Button v-if="data.puede_editar" label="Editar" icon="pi pi-pencil" outlined size="small" :disabled="cargando || eliminando || !!error" @click="editarDeuda(data)" />
                         <Button v-if="data.adjunto" icon="pi pi-paperclip" outlined size="small" aria-label="Ver documento" title="Ver documento" :disabled="leyendo" @click="verDocumento(data)" />
                         <Button label="Historial" icon="pi pi-history" size="small" outlined @click="historial(data)" />
                         <Button v-if="data.saldo" label="Abonar" icon="pi pi-plus" size="small" :disabled="!!error" @click="abrir(data)" />
@@ -140,7 +141,7 @@ const {
             <Button label="Eliminar deuda" severity="danger" icon="pi pi-trash" :loading="eliminando" @click="confirmarEliminar" />
         </template>
     </Dialog>
-    <Dialog v-model:visible="dialogo" modal :header="form.recibo_id ? 'Editar abono en efectivo' : actual ? 'Registrar abono' : 'Nueva deuda'" :style="{ width: actual ? '68rem' : '44rem', maxWidth: '95vw' }" :closable="!guardando" :closeOnEscape="!guardando">
+    <Dialog v-model:visible="dialogo" modal :header="deudaEdicion ? 'Editar deuda' : form.recibo_id ? 'Editar abono en efectivo' : actual ? 'Registrar abono' : 'Nueva deuda'" :style="{ width: actual ? '68rem' : '44rem', maxWidth: '95vw' }" :closable="!guardando" :closeOnEscape="!guardando">
         <form class="campos" @submit.prevent="guardar">
             <Message v-if="aviso" class="ancho" severity="error">{{ aviso }}</Message>
             <template v-if="!actual">
@@ -258,7 +259,11 @@ const {
                 <label for="archivoDeuda">Documento (opcional)</label>
                 <div class="adjuntar">
                     <input ref="selector" id="archivoDeuda" hidden type="file" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" @change="elegirArchivo" />
-                    <Button type="button" icon="pi pi-paperclip" :label="archivo ? 'Cambiar' : 'Adjuntar archivo'" outlined size="small" :disabled="guardando" @click="$refs.selector.click()" />
+                    <Button type="button" icon="pi pi-paperclip" :label="archivo || (deudaEdicion?.adjunto && !form.quitar_adjunto) ? 'Cambiar' : 'Adjuntar archivo'" outlined size="small" :disabled="guardando" @click="$refs.selector.click()" />
+                    <template v-if="deudaEdicion?.adjunto && !archivo">
+                        <Button v-if="!form.quitar_adjunto" type="button" text icon="pi pi-eye" :label="deudaEdicion.adjunto.nombre" @click="verDocumento(deudaEdicion)" />
+                        <Button type="button" text :disabled="guardando" :label="form.quitar_adjunto ? 'Conservar documento' : 'Quitar documento'" @click="form.quitar_adjunto = !form.quitar_adjunto" />
+                    </template>
                     <template v-if="archivo">
                         <span>{{ archivo.name }}</span>
                         <Button type="button" label="Vista previa" icon="pi pi-eye" size="small" text @click="verDocumento()" />
@@ -268,16 +273,17 @@ const {
                 <small>PDF, JPG, PNG, GIF o WebP. Hasta 10 MB.</small>
             </div>
             <label v-if="actual" class="ancho">
-                <span>Correos (opcional)</span>
-                <InputText v-model="form.correos" inputmode="email" autocapitalize="none" :spellcheck="false"
+                <span>Correos <span class="obligatorio" aria-hidden="true">*</span></span>
+                <InputText v-model="form.correos" required inputmode="email" autocapitalize="none" :spellcheck="false"
                     placeholder="nombre@empresa.mx, pagos@empresa.mx" :invalid="!!errorCorreos"
                     :aria-invalid="!!errorCorreos" aria-describedby="ayuda-correos" />
                 <small id="ayuda-correos" aria-live="polite" :class="{ obligatorio: errorCorreos }">{{ errorCorreos || 'Separa los correos con una coma.' }}</small>
             </label>
-            <label class="ancho">Observaciones<Textarea v-model="form.notas" rows="2" maxlength="500" /></label>
+            <small class="ancho" v-if="actual && form.medio === 'Efectivo'">Al firmarse el recibo se enviar&aacute; el PDF a los correos indicados.</small>
+            <label class="ancho">Observaciones<Textarea v-model="form.notas" rows="2" :maxlength="actual ? 500 : 1000" /></label>
             <div class="acciones ancho">
                 <Button type="button" label="Cancelar" outlined :disabled="guardando" @click="dialogo = false" />
-                <Button type="submit" :label="form.recibo_id ? 'Guardar cambios' : actual ? 'Registrar abono' : 'Guardar deuda'" :loading="guardando" :disabled="(!actual && !form.empresa) || !!faltaOrigen || !!errorCorreos" />
+                <Button type="submit" :label="deudaEdicion || form.recibo_id ? 'Guardar cambios' : actual ? 'Registrar abono' : 'Guardar deuda'" :loading="guardando" :disabled="(!actual && !form.empresa) || !!faltaOrigen || !!errorCorreos" />
             </div>
         </form>
     </Dialog>
@@ -285,6 +291,7 @@ const {
         <div v-if="actual">
             {{ actual.acreedor }} · {{ actual.concepto }} · {{ fecha(actual.fecha) }}<strong class="saldo">Saldo {{ dinero(actual.saldo) }}</strong>
             <p>{{ actual.notas }}</p>
+            <Button type="button" icon="pi pi-refresh" label="Actualizar historial" text size="small" :disabled="consultando" @click="historial(actual)" />
         </div>
         <Message v-if="errorDetalle" severity="error">{{ errorDetalle }}</Message>
         <DataTable :value="movimientos" :loading="consultando" scrollable size="small" :paginator="movimientos.length > 10" :rows="10">
@@ -304,7 +311,9 @@ const {
             <Column header="Recibo de efectivo">
                 <template #body="{ data }">
                     <template v-if="data.medio === 'Efectivo'">
-                        <span v-if="data.recibo">{{ data.recibo.nombre }}<small>{{ data.recibo.estado }}</small></span>
+                        <span v-if="data.recibo">{{ data.recibo.nombre }}<small>{{ data.recibo.estado }}</small>
+                            <small v-if="data.recibo.recibido_por">Recibi&oacute;: {{ data.recibo.recibido_por }}</small>
+                            <small v-if="data.recibo.correo_estado">Correo: {{ data.recibo.correo_estado }}</small></span>
                         <div v-else>
                             <Select v-model="data.receptor_id" :options="datos.receptores" filter optionLabel="nombre" optionValue="id" placeholder="Usuario del acreedor" />
                             <Button type="button" label="Asignar recibo" size="small" :disabled="consultando || !data.receptor_id" @click="asignarRecibo(data)" />
@@ -317,7 +326,7 @@ const {
             </Column> <Column field="usuario" header="Registró" /><Column field="notas" header="Observaciones" />
             <Column header="Acciones">
                 <template #body="{ data }">
-                    <Button v-if="data.recibo" type="button" icon="pi pi-eye" size="small" label="Ver recibo" text :disabled="consultando" @click="verRecibo(data)" />
+                    <Button v-if="data.recibo" type="button" icon="pi pi-eye" size="small" :label="data.recibo.estado === 'Firmado' ? 'Ver PDF firmado' : 'Ver recibo'" text :disabled="consultando || leyendo"  @click="verRecibo(data)" />
                     <div v-if="data.medio === 'Efectivo' && data.recibo?.estado === 'Pendiente de firma'" style="display:flex;gap:0.4rem">
                         <Button type="button" size="small" icon="pi pi-pencil" label="Editar" outlined :disabled="consultando" @click="editarAbono(data)" />
                         <Button type="button" size="small" icon="pi pi-trash" label="Quitar" severity="danger" outlined :disabled="consultando" @click="quitarAbono(data)" />
