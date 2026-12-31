@@ -261,7 +261,10 @@
                 </TabPanel>
 
                 <TabPanel value="2">
-                    <div style="display: flex; justify-content: flex-end; margin-bottom: 10px">
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 10px">
+                        <Button type="button" label="Sincronizar CFDI y clientes" class="btn-nuevo" :loading="sincronizandoConceptos" :disabled="!frmEmpresa._id || sincronizandoConceptos" @click="handleSincronizarConceptosCfdi">
+                            <template #icon><font-icon icon="fa-solid fa-arrows-rotate" class="mr-2" /></template>
+                        </Button>
                         <Button type="button" label="Nuevo" class="btn-nuevo" @click="handleNuevoConcepto">
                             <template #icon>
                                 <font-icon icon="fa-solid fa-plus" class="mr-2" />
@@ -269,6 +272,16 @@
                         </Button>
                     </div>
 
+                    <p class="mb-3">Sincroniza y guarda los conceptos de CFDI emitidos; asigna a cada cliente los que se le facturaron.</p>
+                    <div v-if="resumenSincronizacion?.empresaId === frmEmpresa._id" role="status" class="mb-3 p-3 border-1 surface-border border-round">
+                        <strong>{{ sincronizandoConceptos ? 'Sincronizando…' : resumenSincronizacion.parcial ? 'Sincronización interrumpida' : 'Sincronización terminada' }}</strong>
+                        <p class="mt-2 mb-0">{{ resumenSincronizacion.cfdi }} CFDI revisados · {{ resumenSincronizacion.conceptos }} conceptos nuevos · {{ resumenSincronizacion.asignaciones }} asignaciones nuevas · {{ resumenSincronizacion.reactivadas }} reactivadas · {{ resumenSincronizacion.clientes }} clientes actualizados.</p>
+                        <p v-if="resumenSincronizacion.parcial" class="mt-2 mb-0">Los cambios ya guardados se conservan. Repite la acción para completar los pendientes.</p>
+                        <details v-if="resumenSincronizacion.omitidos.length" class="mt-2">
+                            <summary>Revisar {{ resumenSincronizacion.omitidos.length }} caso(s) sin asignar</summary>
+                            <ul><li v-for="pendiente in resumenSincronizacion.omitidos" :key="`${pendiente.rfc}|${pendiente.motivo}`">{{ pendiente.rfc }}: {{ pendiente.motivo }}</li></ul>
+                        </details>
+                    </div>
                     <DataTable :value="frmEmpresa.prod_serv" paginator :rows="100" :rowsPerPageOptions="[100, 200, 300, 400]" scrollable scrollHeight="42vh" size="small" tableStyle="min-width: 70rem" class="tabla-conceptos">
                         <template #empty> No se encontraron conceptos. </template>
                         <Column field="prod_serv" header="ProdServ" headerClass="encabezado-columna" />

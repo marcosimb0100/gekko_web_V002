@@ -18,10 +18,13 @@
             </template>
         </Button>
 
-        <Button type="submit" label="Guardar" class="w-full btn-guardar" form="formCliente" v-if="mostrarTablaFormulario" :disabled="botonGuardarDeshabilitado">
+        <Button type="submit" label="Guardar" class="w-full btn-guardar" form="formCliente" v-if="mostrarTablaFormulario && !(movimiento === 'E' && tabCliente === '1')" :disabled="botonGuardarDeshabilitado">
             <template #icon>
                 <font-icon icon="fa-solid fa-floppy-disk" class="mr-2" />
             </template>
+        </Button>
+        <Button type="button" label="Guardar" class="w-full btn-guardar" v-if="mostrarTablaFormulario && movimiento === 'E' && tabCliente === '1'" :loading="guardandoConceptos" :disabled="guardandoConceptos" @click="handleGuardarConceptos">
+            <template #icon><font-icon icon="fa-solid fa-floppy-disk" class="mr-2" /></template>
         </Button>
     </Encabezado>
 
@@ -107,7 +110,7 @@
         <!-- FORMULARIO -->
         <!-- ===================================================== -->
 
-        <Tabs value="0" v-if="mostrarTablaFormulario">
+        <Tabs v-model:value="tabCliente" v-if="mostrarTablaFormulario">
             <TabList>
                 <Tab value="0"> Datos </Tab>
 

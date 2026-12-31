@@ -69,6 +69,9 @@ const useProceso = () => {
     const tablaClientes = ref([]);
 
     const frmCliente = reactive(frmClienteInit());
+    const tabCliente = ref('0');
+    const guardandoConceptos = ref(false);
+    const conceptosGuardados = ref([]);
 
     // =========================================================
     // FILTRO
@@ -369,10 +372,11 @@ const useProceso = () => {
     // =========================================================
 
     const handleCargarCliente = (data) => {
+        conceptosGuardados.value = (data?.prod_serv ?? []).filter(item => item.activo !== false).map(item => ({ ...item }));
         const inicial = frmClienteInit();
 
         Object.assign(frmCliente, inicial, data, {
-            prod_serv: data?.prod_serv ?? [],
+            prod_serv: (data?.prod_serv ?? []).filter(item => item.activo !== false).map(item => ({ ...item })),
 
             cif: {
                 ...inicial.cif,
@@ -430,6 +434,8 @@ const useProceso = () => {
     // =========================================================
 
     const handleLimpiarFormulario = () => {
+        tabCliente.value = '0';
+        conceptosGuardados.value = [];
         Object.assign(frmCliente, frmClienteInit());
 
         empresaProdServ.value = '';
@@ -893,6 +899,27 @@ const useProceso = () => {
     // GUARDAR CLIENTE
     // =========================================================
 
+    const handleGuardarConceptos = async () => {
+        if (guardandoConceptos.value || movimiento.value !== 'E' || !frmCliente._id) return;
+        const clienteId = frmCliente._id;
+        const conceptos = (frmCliente.prod_serv ?? []).map(item => ({ ...item }));
+        guardandoConceptos.value = true;
+        try {
+            const res = await store.dispatch('api/apiPutToken', {
+                direccion: `/clientes/${clienteId}/conceptos`,
+                datosJson: { conceptos, anteriores: conceptosGuardados.value }
+            });
+            if (res.estatus !== 200) throw new Error(res.mensaje || 'No fue posible guardar los conceptos.');
+            if (frmCliente._id === clienteId) conceptosGuardados.value = conceptos;
+            toast.add({ severity: 'success', summary: 'Conceptos', detail: 'Asignaciones guardadas. Los cambios en Datos se guardan desde esa pestaña.', life: 5000 });
+            await handleCargarClientes();
+        } catch (error) {
+            toast.add({ severity: 'error', summary: 'Conceptos', detail: error.message || 'No fue posible guardar los conceptos.', life: 5000 });
+        } finally {
+            guardandoConceptos.value = false;
+        }
+    };
+
     const handleGuardar = async () => {
         if (botonGuardarDeshabilitado.value) {
             toast.add({
@@ -1341,6 +1368,9 @@ const useProceso = () => {
         contactoPrincipalValido,
 
         botonGuardarDeshabilitado,
+        tabCliente,
+        guardandoConceptos,
+        handleGuardarConceptos,
 
         // LOGO
         logosClientes, logosOriginales, handleObservarLogo,

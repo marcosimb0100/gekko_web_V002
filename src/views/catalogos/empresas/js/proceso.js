@@ -819,6 +819,7 @@ const useProceso = () => {
     // ------------------------------------------------------------------
 
     const handleLimpiarFormulario = () => {
+        resumenSincronizacion.value = null;
         Object.assign(frmEmpresa, frmEmpresaInit());
 
         // Siempre regresar al día actual
@@ -1034,7 +1035,10 @@ const useProceso = () => {
     // VALIDACIÓN PRINCIPAL
     // ------------------------------------------------------------------
 
+    const sincronizandoConceptos = ref(false);
+    const resumenSincronizacion = ref(null);
     const botonGuardarDeshabilitado = computed(() => {
+        if (sincronizandoConceptos.value) return true;
         if (
             !frmEmpresa.tipo_persona ||
             !frmEmpresa.rfc.trim() ||
@@ -1829,6 +1833,66 @@ const useProceso = () => {
     // ------------------------------------------------------------------
     // ACTUALIZAR CONCEPTOS
     // ------------------------------------------------------------------
+
+    const handleSincronizarConceptosCfdi = async () => {
+        if (sincronizandoConceptos.value || !frmEmpresa._id) return;
+        const empresaId = frmEmpresa._id;
+        const formularioConceptos = frmEmpresa.prod_serv;
+        const clientes = new Set();
+        const omitidos = new Map();
+        const resumen = { empresaId, conceptos: 0, asignaciones: 0, reactivadas: 0, clientes: 0, cfdi: 0, omitidos: [], parcial: false };
+        resumenSincronizacion.value = { ...resumen };
+        let cursor = null;
+        let hasta = null;
+        sincronizandoConceptos.value = true;
+        try {
+            do {
+                const referencias = [...formularioConceptos];
+                const conceptos = JSON.parse(JSON.stringify(referencias));
+                const res = await store.dispatch('api/apiPostToken', {
+                    direccion: `/companias/sincronizar_conceptos_cfdi/${empresaId}`,
+                    datosJson: { conceptos, cursor, hasta, asignar_clientes: true }
+                });
+                if (frmEmpresa._id !== empresaId || frmEmpresa.prod_serv !== formularioConceptos) return;
+                if (res.estatus !== 200) throw new Error(res.mensaje || 'No fue posible sincronizar los conceptos.');
+                const datos = res.datos ?? {};
+                hasta = datos.hasta ?? hasta;
+                // Enlazar candidatos importados antes sin reemplazar sus datos editados.
+                for (const vinculo of datos.vinculos_formulario ?? []) {
+                    const actual = formularioConceptos[vinculo.indice];
+                    if (actual && !actual._id && actual === referencias[vinculo.indice] && JSON.stringify(actual) === JSON.stringify(conceptos[vinculo.indice])) {
+                        actual._id = vinculo._id;
+                    }
+                }
+                const ids = new Set(formularioConceptos.filter(item => item._id).map(item => String(item._id)));
+                for (const concepto of datos.conceptos ?? []) {
+                    if (concepto._id && !ids.has(String(concepto._id))) {
+                        formularioConceptos.push(concepto);
+                        ids.add(String(concepto._id));
+                    }
+                }
+                resumen.conceptos += datos.conceptos_creados ?? 0;
+                resumen.asignaciones += datos.asignaciones_creadas ?? 0;
+                resumen.reactivadas += datos.asignaciones_reactivadas ?? 0;
+                resumen.cfdi += datos.cfdi_revisados ?? 0;
+                for (const cliente of datos.clientes_actualizados ?? []) clientes.add(cliente);
+                for (const pendiente of datos.omitidos ?? []) omitidos.set(`${pendiente.rfc}|${pendiente.motivo}`, pendiente);
+                resumen.clientes = clientes.size;
+                resumen.omitidos = [...omitidos.values()];
+                resumenSincronizacion.value = { ...resumen };
+                const siguiente = datos.cursor ?? null;
+                if (siguiente && cursor && siguiente <= cursor) throw new Error('La sincronización no avanzó. Puedes volver a intentarlo.');
+                cursor = siguiente;
+            } while (cursor);
+            toast.add({ severity: resumen.omitidos.length ? 'warn' : 'success', summary: 'Sincronización CFDI y clientes', detail: `${resumen.conceptos} concepto(s) nuevo(s), ${resumen.asignaciones + resumen.reactivadas} asignación(es) guardada(s).${resumen.omitidos.length ? ' Revisa los casos pendientes en el resumen.' : ''}`, life: 6000 });
+        } catch (error) {
+            resumen.parcial = true;
+            if (frmEmpresa._id === empresaId && frmEmpresa.prod_serv === formularioConceptos) resumenSincronizacion.value = { ...resumen };
+            toast.add({ severity: 'error', summary: 'Sincronización CFDI y clientes', detail: `${error.message || 'No fue posible terminar la sincronización.'} Los cambios ya aplicados se conservan; puedes repetir la acción.`, life: 7000 });
+        } finally {
+            sincronizandoConceptos.value = false;
+        }
+    };
 
     const handleActualizarConceptos = async () => {
         if (!frmEmpresa._id) {
@@ -2634,6 +2698,9 @@ const useProceso = () => {
         handleGuardarPlantilla,
 
         handleActualizarConceptos,
+        handleSincronizarConceptosCfdi,
+        sincronizandoConceptos,
+        resumenSincronizacion,
         handleGuardarFolios,
         handleGuardar,
 
