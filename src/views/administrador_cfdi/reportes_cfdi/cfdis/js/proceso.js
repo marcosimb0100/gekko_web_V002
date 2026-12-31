@@ -250,6 +250,10 @@ const useProceso = () => {
         {
             id: 'P',
             description: 'Pago'
+        },
+        {
+            id: 'N',
+            description: 'Nómina'
         }
     ];
 
@@ -448,7 +452,7 @@ const useProceso = () => {
 
             metodoPago: frmFiltros.metodoPago.join(','),
 
-            pago: frmFiltros.tipoComprobante.includes('P') ? 'Si' : 'No',
+            pago: frmFiltros.tipoComprobante.some((tipo) => ['P', 'N'].includes(tipo)) ? 'Si' : 'No',
 
             fechaInicial: formatFechaLocal(frmFiltros.fechaInicial, false),
 

@@ -34,7 +34,7 @@
             <div class="campo-filtro">
                 <label> Comprobante </label>
 
-                <MultiSelect v-model="frmFiltros.tipoComprobante" :options="catTiposComprobantes" optionLabel="description" optionValue="id" placeholder="CFDI" display="chip" class="w-full" :invalid="!tipoComprobanteValido" />
+                <MultiSelect v-model="frmFiltros.tipoComprobante" :options="catTiposComprobantes" :showToggleAll="false" optionLabel="description" optionValue="id" placeholder="CFDI" display="chip" class="w-full" :invalid="!tipoComprobanteValido" />
             </div>
 
             <!-- METODO PAGO -->
